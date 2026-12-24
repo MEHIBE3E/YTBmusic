@@ -61,6 +61,15 @@ Security rules linting:
 npx eslint firestore.rules
 ```
 
+## Deploy on Railway
+
+1. Export/push this repository to GitHub.
+2. In **Railway**, create a **New Project → Deploy from GitHub Repo** and select this repository.
+3. Railway automatically detects `railway.json` and `Dockerfile` (Node.js 22), runs `npm run build`, starts with `npm start`, injects `PORT`, and verifies `/api/health`.
+4. Optional environment variables (`PIPED_INSTANCES`, `INVIDIOUS_INSTANCES`, `APP_URL`) can be added in Railway **Variables**.
+5. After deploying, generate a public HTTPS domain in Railway **Settings → Networking** (and add that domain to Firebase Authorized Domains if using Google Sign-In).
+
+
 ## Using a Dedicated Firebase Project (Standalone Isolation)
 
 To keep PulseLite Music completely isolated from any other Firebase app (separate Auth users, OAuth client, and database):

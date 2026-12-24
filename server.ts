@@ -14,7 +14,15 @@ async function startServer() {
   app.disable('x-powered-by');
   app.use(express.json({limit: '100kb'}));
 
+  app.get('/api/health', (_req, res) => {
+    res.json({ok: true});
+  });
+
   app.use('/api/music', createMusicRouter());
+
+  app.use('/api', (_req, res) => {
+    res.status(404).json({error: 'Not found.'});
+  });
 
   if (!IS_PROD) {
     // Vite 8 injects /@vite/client even when server.hmr and server.ws are false,
@@ -94,9 +102,16 @@ export class ErrorOverlay {}
     }
   }
 
-  app.listen(PORT, '0.0.0.0', () => {
+  const server = app.listen(PORT, '0.0.0.0', () => {
     console.log(`PulseLite Music server listening on http://localhost:${PORT}`);
   });
+
+  const shutdown = () => {
+    server.close(() => process.exit(0));
+    setTimeout(() => process.exit(1), 10_000).unref();
+  };
+  process.on('SIGTERM', shutdown);
+  process.on('SIGINT', shutdown);
 }
 
 startServer().catch((err) => {
