@@ -74,10 +74,15 @@ npx eslint firestore.rules
 
 To keep PulseLite Music completely isolated from any other Firebase app (separate Auth users, OAuth client, and database):
 
-1. Create a brand-new project in the Firebase Console and enable **Google** sign-in under Authentication.
-2. Create a Firestore database and deploy `firestore.rules` (keep `firebase-blueprint.json` in sync).
-3. Replace `firebase-applet-config.json` with your new project's web config and `firestoreDatabaseId` (and configure the OAuth client ID with the `https://www.googleapis.com/auth/youtube.readonly` scope if you want YouTube library import).
-4. Keep the YouTube OAuth access token in memory only (as implemented in `src/contexts/AuthContext.tsx`) — never persist it in `localStorage`.
+1. Create a brand-new project in the Firebase Console and enable **Google** sign-in under **Authentication → Sign-in method** (add your Railway/custom domain under **Authorized domains**).
+2. Create a **Firestore Database** in that project (default name `(default)` or a custom database ID).
+3. Either set the `VITE_FIREBASE_*` build variables in Railway / Cloud Run / `.env` (see `.env.example`, leave `VITE_FIREBASE_DATABASE_ID` empty for `(default)`), or replace `firebase-applet-config.json` with your new project's web config and `firestoreDatabaseId`.
+4. Deploy the security rules and composite indexes with the Firebase CLI (using `firebase.json`):
+   ```bash
+   npx firebase-tools login
+   npx firebase-tools deploy --project <your-project-id> --only firestore:rules,firestore:indexes
+   ```
+5. Keep the YouTube OAuth access token in memory only (as implemented in `src/contexts/AuthContext.tsx`) — never persist it in `localStorage`.
 
 ## Future Roadmap
 

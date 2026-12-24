@@ -1,10 +1,37 @@
 import {initializeApp} from 'firebase/app';
 import {getAuth, GoogleAuthProvider} from 'firebase/auth';
 import {doc, getDocFromServer, getFirestore} from 'firebase/firestore';
-import firebaseConfig from '../../firebase-applet-config.json';
+import firebaseAppletConfig from '../../firebase-applet-config.json';
+
+const hasEnvFirebaseConfig = Boolean(
+  import.meta.env.VITE_FIREBASE_API_KEY && import.meta.env.VITE_FIREBASE_PROJECT_ID
+);
+
+const firebaseConfig = hasEnvFirebaseConfig
+  ? {
+      apiKey: import.meta.env.VITE_FIREBASE_API_KEY as string,
+      authDomain:
+        (import.meta.env.VITE_FIREBASE_AUTH_DOMAIN as string | undefined) ||
+        `${import.meta.env.VITE_FIREBASE_PROJECT_ID}.firebaseapp.com`,
+      projectId: import.meta.env.VITE_FIREBASE_PROJECT_ID as string,
+      storageBucket:
+        (import.meta.env.VITE_FIREBASE_STORAGE_BUCKET as string | undefined) ||
+        `${import.meta.env.VITE_FIREBASE_PROJECT_ID}.firebasestorage.app`,
+      messagingSenderId:
+        (import.meta.env.VITE_FIREBASE_MESSAGING_SENDER_ID as string | undefined) || '',
+      appId: (import.meta.env.VITE_FIREBASE_APP_ID as string | undefined) || '',
+    }
+  : firebaseAppletConfig;
+
+const firestoreDatabaseId = hasEnvFirebaseConfig
+  ? ((import.meta.env.VITE_FIREBASE_DATABASE_ID as string | undefined)?.trim() || '')
+  : firebaseAppletConfig.firestoreDatabaseId;
 
 const app = initializeApp(firebaseConfig);
-export const db = getFirestore(app, firebaseConfig.firestoreDatabaseId);
+export const db =
+  firestoreDatabaseId && firestoreDatabaseId !== '(default)'
+    ? getFirestore(app, firestoreDatabaseId)
+    : getFirestore(app);
 export const auth = getAuth(app);
 export const googleProvider = new GoogleAuthProvider();
 googleProvider.addScope('https://www.googleapis.com/auth/youtube.readonly');
