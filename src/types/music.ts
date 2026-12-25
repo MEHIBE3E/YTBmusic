@@ -1,7 +1,6 @@
 export type MusicSource = 'youtube' | 'audius' | 'local';
 export type CatalogSource = 'youtube' | 'audius';
 export type RepeatMode = 'off' | 'all' | 'one';
-export type PlaybackMode = 'audio' | 'video';
 export type EqPresetId = 'flat' | 'bass' | 'vocal' | 'electronic' | 'latenight' | 'custom';
 export type AppView = 'home' | 'search' | 'library' | 'uploads';
 export type PlayerTab = 'upNext' | 'equalizer' | 'details';
@@ -45,7 +44,7 @@ export interface StreamErrorState {
   trackKey: string;
   message: string;
   canRetry: boolean;
-  canSwitchVideo: boolean;
+  canOpenYouTube: boolean;
 }
 
 export function getTrackKey(track: Pick<Track, 'source' | 'id'>): string {

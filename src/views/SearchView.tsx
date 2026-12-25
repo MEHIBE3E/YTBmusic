@@ -2,10 +2,12 @@ import {Link2, Play, RefreshCw, Search, X} from 'lucide-react';
 import React, {useEffect, useState} from 'react';
 import {Artwork} from '../components/Artwork';
 import {TrackRow} from '../components/TrackRow';
+import {YouTubeAccountCard} from '../components/YouTubeAccountCard';
 import {useLibrary} from '../contexts/LibraryContext';
 import {usePlayer} from '../contexts/PlayerContext';
 import {
   extractYouTubeVideoId,
+  fetchMusicStatus,
   resolveYouTubeLink,
   searchCatalogMusic,
 } from '../lib/musicApi';
@@ -35,7 +37,8 @@ export const SearchView: React.FC<SearchViewProps> = ({
   const [results, setResults] = useState<Track[]>([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
-  const [fallbackUsed, setFallbackUsed] = useState(false);
+  const [youtubeSearchAvailable, setYoutubeSearchAvailable] = useState(false);
+  const [youtubeSearchRequiresKey, setYoutubeSearchRequiresKey] = useState(false);
 
   const [urlInput, setUrlInput] = useState('');
   const [resolvingUrl, setResolvingUrl] = useState(false);
@@ -46,12 +49,16 @@ export const SearchView: React.FC<SearchViewProps> = ({
     setSourceTab(initialTab);
   }, [initialTab]);
 
+  useEffect(() => {
+    void fetchMusicStatus().then((status) => setYoutubeSearchAvailable(status.youtubeSearchAvailable));
+  }, []);
+
   const runSearch = async (term: string, tab: SearchTab) => {
     const clean = term.trim();
     if (!clean) {
       setResults([]);
       setError('');
-      setFallbackUsed(false);
+      setYoutubeSearchRequiresKey(false);
       return;
     }
 
@@ -62,18 +69,19 @@ export const SearchView: React.FC<SearchViewProps> = ({
           (t) => t.title.toLowerCase().includes(lower) || t.artist.toLowerCase().includes(lower)
         )
       );
-      setFallbackUsed(false);
+      setYoutubeSearchRequiresKey(false);
       setError('');
       return;
     }
 
     setLoading(true);
     setError('');
-    setFallbackUsed(false);
+    setYoutubeSearchRequiresKey(false);
     try {
       const data = await searchCatalogMusic(clean, tab);
       setResults(data.tracks || []);
-      setFallbackUsed(Boolean(data.fallbackUsed));
+      setYoutubeSearchAvailable(Boolean(data.youtubeSearchAvailable));
+      setYoutubeSearchRequiresKey(Boolean(data.youtubeSearchRequiresKey));
     } catch {
       setError('Search failed. Check your connection and try again.');
       setResults([]);
@@ -113,14 +121,13 @@ export const SearchView: React.FC<SearchViewProps> = ({
     <div className="space-y-8 pb-8">
       <div>
         <h1 className="font-display text-2xl font-bold tracking-tight text-white">
-          Search & Paste Link
+          Search or paste a YouTube link
         </h1>
         <p className="mt-1 text-sm text-[#AAAAAA]">
-          Find tracks on YouTube Music, Open Catalog, or your local MP3 files.
+          YouTube plays in the official player. Catalog search uses the YouTube Data API when a key is configured.
         </p>
       </div>
 
-      {/* Inline search input for mobile convenience */}
       <div className="relative md:hidden">
         <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#888888]" />
         <input
@@ -130,7 +137,7 @@ export const SearchView: React.FC<SearchViewProps> = ({
           autoCorrect="off"
           value={query}
           onChange={(e) => onQueryChange(e.target.value)}
-          placeholder="Search songs, artists, or paste YouTube URL"
+          placeholder="Search songs, artists, or paste a YouTube URL"
           className="h-11 w-full rounded-md border border-white/15 bg-[#121212] pl-10 pr-10 text-base text-white placeholder-[#666666] focus:border-[#FF0033] focus:outline-none md:text-sm"
         />
         {query && (
@@ -145,11 +152,10 @@ export const SearchView: React.FC<SearchViewProps> = ({
         )}
       </div>
 
-      {/* Source Tabs */}
       <div className="flex items-center gap-6 border-b border-white/10">
         {(
           [
-            {id: 'youtube', label: 'YouTube Music'},
+            {id: 'youtube', label: 'YouTube'},
             {id: 'audius', label: 'Open Catalog'},
             {id: 'local', label: `Local MP3s (${localTracks.length})`},
           ] as const
@@ -170,8 +176,10 @@ export const SearchView: React.FC<SearchViewProps> = ({
         ))}
       </div>
 
-      {/* Direct YouTube / YouTube Music Link Resolver */}
       <section className="border border-white/10 bg-[#0C0C0C] p-4 sm:p-5">
+        <p className="mb-3 text-xs text-[#AAAAAA]">
+          Paste a YouTube or YouTube Music link to play it immediately in the official embed.
+        </p>
         <form onSubmit={(e) => void handleResolveUrl(e)} className="flex flex-col gap-3 sm:flex-row">
           <div className="relative flex-1">
             <Link2 className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#888888]" />
@@ -192,7 +200,7 @@ export const SearchView: React.FC<SearchViewProps> = ({
             disabled={resolvingUrl}
             className="h-11 shrink-0 whitespace-nowrap rounded-md bg-white px-5 text-sm font-medium text-black transition hover:bg-white/90 disabled:opacity-50"
           >
-            {resolvingUrl ? 'Loading...' : 'Play Link'}
+            {resolvingUrl ? 'Loading...' : 'Load Link'}
           </button>
         </form>
         {urlError && <p className="mt-2 text-xs text-[#FF4D6A]">{urlError}</p>}
@@ -207,39 +215,36 @@ export const SearchView: React.FC<SearchViewProps> = ({
             />
             <div className="min-w-0 flex-1">
               <p className="truncate text-sm font-semibold text-white">{resolvedTrack.title}</p>
-              <p className="truncate text-xs text-[#AAAAAA]">{resolvedTrack.artist} · YouTube Music</p>
+              <p className="truncate text-xs text-[#AAAAAA]">{resolvedTrack.artist} · YouTube</p>
             </div>
             <button
               type="button"
-              onClick={() => playTrack(resolvedTrack, [resolvedTrack], 'audio')}
+              onClick={() => playTrack(resolvedTrack, [resolvedTrack])}
               className="inline-flex h-10 items-center gap-2 whitespace-nowrap rounded-md bg-[#FF0033] px-4 text-xs font-medium text-white transition hover:bg-[#FF2E57]"
             >
               <Play className="h-3.5 w-3.5 fill-white" />
-              <span>Play Audio</span>
-            </button>
-            <button
-              type="button"
-              onClick={() => playTrack(resolvedTrack, [resolvedTrack], 'video')}
-              className="inline-flex h-10 items-center gap-2 whitespace-nowrap rounded-md border border-white/15 px-4 text-xs font-medium text-white transition hover:bg-white/10"
-            >
-              <span>Play Video</span>
+              <span>Play in official player</span>
             </button>
           </div>
         )}
       </section>
 
-      {/* Search Results */}
+      {sourceTab === 'youtube' && !youtubeSearchAvailable && <YouTubeAccountCard compact />}
+
       <section>
-        {fallbackUsed && (
+        {sourceTab === 'youtube' && youtubeSearchRequiresKey && query.trim() && !extractYouTubeVideoId(query) && (
           <p className="mb-3 text-xs text-amber-200/80">
-            YouTube Music search relays are temporarily busy. Showing results from Open Catalog instead.
+            YouTube search needs a server YouTube Data API key. Paste a YouTube or YouTube Music link above, or search
+            Open Catalog.
           </p>
         )}
 
         {!query.trim() ? (
           <div className="py-12 text-center">
             <p className="text-sm text-[#888888]">
-              Start typing above to search songs, albums, or artists.
+              {sourceTab === 'youtube' && !youtubeSearchAvailable
+                ? 'Paste a YouTube link above, or add YOUTUBE_API_KEY to enable catalog search.'
+                : 'Start typing above to search songs, albums, or artists.'}
             </p>
           </div>
         ) : loading ? (

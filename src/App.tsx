@@ -15,6 +15,7 @@ import {OledSaverOverlay} from './components/OledSaverOverlay';
 import {PlayerBar} from './components/PlayerBar';
 import {PlaylistModal} from './components/PlaylistModal';
 import {PWAInstallButton} from './components/PWAInstallButton';
+import {YouTubePlayerHost} from './components/YouTubePlayerHost';
 import {AuthProvider, useAuth} from './contexts/AuthContext';
 import {LibraryProvider} from './contexts/LibraryContext';
 import {PlayerProvider, usePlayer} from './contexts/PlayerContext';
@@ -33,7 +34,7 @@ const NAV_ITEMS: Array<{id: AppView; label: string; icon: React.ComponentType<{c
 
 const MusicAppShell: React.FC = () => {
   const {user, authError, isSigningIn, signInWithGoogle} = useAuth();
-  const {currentTrack} = usePlayer();
+  const {currentTrack, nowPlayingOpen} = usePlayer();
 
   const [view, setView] = useState<AppView>('home');
   const [searchQuery, setSearchQuery] = useState('');
@@ -128,7 +129,7 @@ const MusicAppShell: React.FC = () => {
         <div className="mt-auto space-y-3 border-t border-white/[0.08] pt-4">
           <PWAInstallButton />
           <p className="px-2 text-[11px] leading-relaxed text-[#666666]">
-            Lock screen controls work automatically when playing audio streams or local MP3s.
+            YouTube plays in the official player. Lock-screen controls work for local MP3s and Open Catalog.
           </p>
         </div>
       </aside>
@@ -163,7 +164,7 @@ const MusicAppShell: React.FC = () => {
                 setSearchQuery(e.target.value);
                 if (view !== 'search') setView('search');
               }}
-              placeholder="Search YouTube Music or paste URL..."
+              placeholder="Search or paste a YouTube link..."
               className="h-10 w-full rounded-md border border-white/10 bg-[#121212] pl-10 pr-9 text-sm text-white placeholder-[#777777] transition focus:border-white/30 focus:outline-none"
             />
             {searchQuery && (
@@ -207,9 +208,11 @@ const MusicAppShell: React.FC = () => {
         {/* Active View */}
         <main
           className={`mx-auto w-full max-w-6xl flex-1 px-4 pt-6 md:px-8 md:pt-8 ${
-            currentTrack
-              ? 'pb-[calc(132px+env(safe-area-inset-bottom,0px))] lg:pb-[96px]'
-              : 'pb-[calc(76px+env(safe-area-inset-bottom,0px))] lg:pb-10'
+            currentTrack?.source === 'youtube' && !nowPlayingOpen
+              ? 'pb-[calc(280px+env(safe-area-inset-bottom,0px))] lg:pb-[240px]'
+              : currentTrack
+                ? 'pb-[calc(132px+env(safe-area-inset-bottom,0px))] lg:pb-[96px]'
+                : 'pb-[calc(76px+env(safe-area-inset-bottom,0px))] lg:pb-10'
           }`}
         >
           {view === 'home' && (
@@ -249,6 +252,19 @@ const MusicAppShell: React.FC = () => {
 
       {/* Persistent Fixed Bottom Stack (Mini-Player + Mobile Tab Bar) */}
       <div className="fixed bottom-0 left-0 right-0 z-40 lg:left-[232px]">
+        {currentTrack?.source === 'youtube' && !nowPlayingOpen && (
+          <div className="border-t border-white/10 bg-[#0A0A0A] px-3 py-2">
+            <div className="flex items-end gap-3">
+              <div
+                id="yt-slot-mini"
+                className="h-[135px] w-[240px] shrink-0 overflow-hidden rounded-md border border-white/15 bg-black"
+              />
+              <p className="pb-1 text-[11px] leading-relaxed text-[#888888]">
+                Official YouTube player. Keep it visible while the track plays.
+              </p>
+            </div>
+          </div>
+        )}
         <PlayerBar onRequireAuth={handleRequireAuth} />
 
         {/* Mobile Bottom Tab Bar */}
@@ -279,6 +295,7 @@ const MusicAppShell: React.FC = () => {
       </div>
 
       {/* Overlays & Modals */}
+      <YouTubePlayerHost />
       <NowPlayingOverlay
         onAddToPlaylist={openAddToPlaylist}
         onRequireAuth={handleRequireAuth}

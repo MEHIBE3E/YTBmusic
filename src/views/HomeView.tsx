@@ -1,7 +1,8 @@
-import {Headphones, Play, RefreshCw} from 'lucide-react';
+import {Play, RefreshCw} from 'lucide-react';
 import React, {useEffect, useState} from 'react';
 import {Artwork} from '../components/Artwork';
 import {TrackRow} from '../components/TrackRow';
+import {YouTubeAccountCard} from '../components/YouTubeAccountCard';
 import {useLibrary} from '../contexts/LibraryContext';
 import {usePlayer} from '../contexts/PlayerContext';
 import {fetchTrendingMusic, MIX_COVERS} from '../lib/musicApi';
@@ -75,11 +76,12 @@ export const HomeView: React.FC<HomeViewProps> = ({
   onOpenUploads,
 }) => {
   const {historyTracks, localTracks} = useLibrary();
-  const {playTrack, setAudioOnly, audioOnly} = usePlayer();
+  const {playTrack} = usePlayer();
 
   const [genre, setGenre] = useState('All');
   const [ytTracks, setYtTracks] = useState<Track[]>([]);
   const [audiusTracks, setAudiusTracks] = useState<Track[]>([]);
+  const [youtubeSearchAvailable, setYoutubeSearchAvailable] = useState(false);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
 
@@ -90,6 +92,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
       const data = await fetchTrendingMusic('all', selectedGenre);
       setYtTracks(data.youtube || []);
       setAudiusTracks(data.audius || []);
+      setYoutubeSearchAvailable(Boolean(data.youtubeSearchAvailable));
     } catch {
       setError('Could not reach the music catalog right now.');
     } finally {
@@ -109,26 +112,16 @@ export const HomeView: React.FC<HomeViewProps> = ({
       <section className="flex flex-col gap-5 sm:flex-row sm:items-end sm:justify-between">
         <div>
           <h1 className="font-display text-2xl font-bold tracking-tight text-white md:text-3xl">
-            Listen Without Interruptions
+            Play YouTube the easy way
           </h1>
           <p className="mt-1.5 max-w-xl text-sm text-[#AAAAAA]">
-            Ad-free background audio from YouTube Music, Open Catalog, and your local MP3s with lock-screen controls.
+            Queue, search, and library in one place. YouTube tracks play in the official YouTube player, and YouTube
+            handles ads, login, and Premium.
           </p>
         </div>
-
-        <button
-          type="button"
-          onClick={() => setAudioOnly(!audioOnly)}
-          className={`inline-flex min-h-[42px] shrink-0 items-center gap-2 self-start whitespace-nowrap rounded-md border px-3.5 text-xs font-medium transition sm:self-auto ${
-            audioOnly
-              ? 'border-[#FF0033]/50 bg-[#FF0033]/10 text-white'
-              : 'border-white/15 bg-white/[0.04] text-[#CCCCCC] hover:bg-white/10'
-          }`}
-        >
-          <Headphones className="h-4 w-4 text-[#FF0033]" />
-          <span>{audioOnly ? 'Audio Only On' : 'Audio Only Off'}</span>
-        </button>
       </section>
+
+      <YouTubeAccountCard />
 
       {/* Genre filter buttons */}
       <div className="no-scrollbar flex items-center gap-2 overflow-x-auto pb-1">
@@ -210,11 +203,13 @@ export const HomeView: React.FC<HomeViewProps> = ({
         <div className="mb-3 flex items-center justify-between gap-4">
           <div>
             <h2 className="font-display text-lg font-semibold text-white">
-              {ytTracks.length > 0 ? 'Quick Picks · YouTube Music' : 'Quick Picks · Open Catalog'}
+              {ytTracks.length > 0 ? 'Quick Picks · YouTube' : 'Quick Picks · Open Catalog'}
             </h2>
-            {!loading && ytTracks.length === 0 && audiusTracks.length > 0 && (
+            {!loading && ytTracks.length === 0 && (
               <p className="mt-0.5 text-xs text-[#888888]">
-                Showing ad-free streams from Open Catalog while YouTube Music relays refresh.
+                {youtubeSearchAvailable
+                  ? 'YouTube trending is empty right now. Open Catalog picks are below.'
+                  : 'YouTube catalog search needs a Data API key. Paste a YouTube link in Search to play it now.'}
               </p>
             )}
           </div>
@@ -277,7 +272,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
             <div>
               <h2 className="font-display text-lg font-semibold text-white">Trending on Open Catalog</h2>
               <p className="mt-0.5 text-xs text-[#888888]">
-                Direct full-track streams optimized for reliable lock-screen playback.
+                Open Catalog streams can use lock-screen controls. YouTube playback stays in the official player.
               </p>
             </div>
             <button

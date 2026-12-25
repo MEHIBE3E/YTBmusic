@@ -13,20 +13,8 @@ export interface ApiTrack {
   externalUrl?: string;
 }
 
-export interface StreamCacheEntry {
-  url: string;
-  mimeType: string;
-  instance: string;
-  expiresAt: number;
-}
-
-export interface InstanceHealth {
-  fails: number;
-  lastOk: number;
-}
-
 export interface ProviderStatus {
-  youtubePipedCount: number;
-  youtubeInvidiousCount: number;
+  youtubeSearchAvailable: boolean;
+  youtubePlayback: 'official-embed';
   audiusAvailable: boolean;
 }

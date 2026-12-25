@@ -25,7 +25,7 @@ export const OledSaverOverlay: React.FC = () => {
     return () => window.clearInterval(id);
   }, [oledMode]);
 
-  if (!oledMode) return null;
+  if (!oledMode || currentTrack?.source === 'youtube') return null;
 
   const pct = duration > 0 ? Math.min(100, (currentTime / duration) * 100) : 0;
   const remainingSec = sleepTimerEnd ? Math.max(0, Math.round((sleepTimerEnd - Date.now()) / 1000)) : null;
@@ -113,7 +113,7 @@ export const OledSaverOverlay: React.FC = () => {
             Sleep in {formatDuration(remainingSec)}
           </span>
         ) : (
-          <span>Lock screen keeps playback running on mobile</span>
+          <span>Lock-screen controls work for local files and Open Catalog</span>
         )}
       </div>
     </div>

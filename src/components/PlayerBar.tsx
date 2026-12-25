@@ -1,6 +1,5 @@
 import {
   ChevronUp,
-  Headphones,
   Heart,
   Loader2,
   Moon,
@@ -31,7 +30,6 @@ export const PlayerBar: React.FC<PlayerBarProps> = ({onRequireAuth}) => {
     duration,
     volume,
     isMuted,
-    playbackMode,
     playbackRate,
     togglePlayPause,
     playNext,
@@ -59,25 +57,21 @@ export const PlayerBar: React.FC<PlayerBarProps> = ({onRequireAuth}) => {
   return (
     <div className="relative border-t border-white/10 bg-[#0A0A0A]/95 backdrop-blur-md">
       {/* Slim progress scrub bar along top edge */}
-      {playbackMode === 'audio' ? (
-        <div className="absolute -top-[3px] left-0 right-0 h-[6px] group">
-          <div className="h-[2px] w-full bg-white/15">
-            <div className="h-full bg-[#FF0033]" style={{width: `${pct}%`}} />
-          </div>
-          <input
-            type="range"
-            min={0}
-            max={Math.max(duration, 1)}
-            step={0.5}
-            value={Math.min(currentTime, Math.max(duration, 1))}
-            onChange={(e) => seekTo(Number(e.target.value))}
-            aria-label="Seek track position"
-            className="music-slider absolute inset-0 h-full w-full opacity-0 group-hover:opacity-100"
-          />
+      <div className="absolute -top-[3px] left-0 right-0 h-[6px] group">
+        <div className="h-[2px] w-full bg-white/15">
+          <div className="h-full bg-[#FF0033]" style={{width: `${pct}%`}} />
         </div>
-      ) : (
-        <div className="absolute -top-[2px] left-0 right-0 h-[2px] bg-[#FF0033]/60" />
-      )}
+        <input
+          type="range"
+          min={0}
+          max={Math.max(duration, 1)}
+          step={0.5}
+          value={Math.min(currentTime, Math.max(duration, 1))}
+          onChange={(e) => seekTo(Number(e.target.value))}
+          aria-label="Seek track position"
+          className="music-slider absolute inset-0 h-full w-full opacity-0 group-hover:opacity-100"
+        />
+      </div>
 
       <div className="flex h-[60px] items-center justify-between gap-2 px-3 md:h-[74px] md:gap-4 md:px-5">
         {/* Left: Playback controls + time on desktop */}
@@ -113,7 +107,7 @@ export const PlayerBar: React.FC<PlayerBarProps> = ({onRequireAuth}) => {
             <SkipForward className="h-4 w-4 fill-current" />
           </button>
           <span className="ml-2 font-mono text-xs tabular-nums text-[#888888]">
-            {playbackMode === 'video' ? 'Video' : `${formatDuration(currentTime)} / ${formatDuration(duration)}`}
+            {`${formatDuration(currentTime)} / ${formatDuration(duration)}`}
           </span>
         </div>
 
@@ -228,7 +222,7 @@ export const PlayerBar: React.FC<PlayerBarProps> = ({onRequireAuth}) => {
             title="Expand player"
             className="ml-1 flex h-9 w-9 items-center justify-center rounded-md text-[#AAAAAA] transition hover:bg-white/10 hover:text-white"
           >
-            {playbackMode === 'audio' ? <Headphones className="h-4 w-4" /> : <ChevronUp className="h-5 w-5" />}
+            <ChevronUp className="h-5 w-5" />
           </button>
         </div>
       </div>
