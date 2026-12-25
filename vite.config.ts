@@ -17,7 +17,7 @@ export default defineConfig(() => {
           id: '/',
           name: 'PulseLite Music',
           short_name: 'PulseLite',
-          description: 'Ad-free web music player with background lock-screen playback, Audio-Only mode, equalizer, and local MP3 library.',
+          description: 'YouTube Music-style player wrapping the official YouTube embed, with queue, search, library, local MP3s, and Open Catalog.',
           theme_color: '#030303',
           background_color: '#030303',
           display: 'standalone',

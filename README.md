@@ -1,48 +1,65 @@
 # PulseLite Music
 
-Standalone, ad-free web music player inspired by YouTube Music and background-audio players. Built as a Progressive Web App (PWA) with lock-screen Media Session controls, OLED battery-saver mode, a 5-band Web Audio equalizer, local audio uploads (IndexedDB), and optional Firebase + Google OAuth sync.
+YouTube Music-style web player that wraps the **official YouTube IFrame Player**. Search, queue, library, and now playing stay in PulseLite. Ads, region rules, Google/YouTube sign-in, and YouTube Premium are handled by YouTube itself.
+
+Local MP3 uploads and Audius Open Catalog playback are unchanged. YouTube audio is never proxied, cached, or extracted.
 
 ## Architecture
 
 ```text
 .
-├── server.ts                  # Thin Express + Vite middleware / static dist entrypoint
+├── server.ts                  # Express + Vite middleware / static dist entrypoint
 ├── server/
-│   ├── config.ts              # Env-driven server config & relay lists
-│   ├── http.ts                # SSRF guard, timeout JSON fetch, Range+CORS audio proxy
+│   ├── config.ts              # Env-driven server config
+│   ├── http.ts                # SSRF guard, timeout JSON fetch, Audius audio proxy
 │   ├── types.ts               # Shared backend music types
 │   ├── providers/
-│   │   ├── youtube.ts         # Piped/Invidious search, oEmbed metadata, audio stream cache
+│   │   ├── youtube.ts         # Official YouTube Data API search/metadata + oEmbed link resolve
 │   │   └── audius.ts          # Audius open catalog search, trending & stream URLs
 │   └── routes/
 │       └── music.ts           # Express Router mounted at /api/music
 ├── src/
-│   ├── components/            # Reusable UI (player bar, overlays, modals, sign-in)
-│   ├── contexts/              # Auth, Library (Firestore + IndexedDB + YT API), Player
+│   ├── components/            # UI, official YouTube player host, overlays
+│   ├── contexts/              # Auth, Library, Player
 │   ├── hooks/                 # PWA install prompt, online/offline status
-│   ├── lib/                   # Firebase init, API client, EQ presets, local IndexedDB
+│   ├── lib/                   # Firebase init, API client, YouTube IFrame API loader
 │   ├── types/                 # Shared frontend TypeScript models
 │   └── views/                 # Home, Search, Library, Uploads
-├── firestore.rules            # Firestore security rules
-├── firebase-blueprint.json    # Data schema definition for Firestore
-└── firebase-applet-config.json # Active Firebase project config (replace for standalone deploy)
 ```
+
+## YouTube playback
+
+- Tracks play only through the official YouTube IFrame Player (`https://www.youtube.com/iframe_api`).
+- The player stays visible. PulseLite does not hide the embed, skip ads, or bypass login, region, or Premium.
+- Pasted `youtube.com`, `music.youtube.com`, and `youtu.be` links resolve with official oEmbed (no API key required).
+- Catalog search, durations, and YouTube trending require `YOUTUBE_API_KEY` (YouTube Data API v3).
+- There is no Piped, Invidious, or other unofficial stream fallback.
 
 ## API Endpoints (`/api/music`)
 
-- `GET /api/music/status` — Relay counts (Piped/Invidious) and Audius availability.
-- `GET /api/music/trending?source=all|youtube|audius&genre=...` — Trending tracks feed.
-- `GET /api/music/search?q=...&source=youtube|audius|all` — Search catalog or resolve a pasted YouTube / YouTube Music URL.
+- `GET /api/music/status` — Whether official YouTube Data API search is configured, plus Audius availability.
+- `GET /api/music/trending?source=all|youtube|audius&genre=...` — Trending feed. YouTube trending is empty without a Data API key.
+- `GET /api/music/search?q=...&source=youtube|audius|all` — Search catalog or resolve a pasted YouTube link.
 - `GET /api/music/resolve?url=...` — Resolve metadata for a YouTube / YouTube Music link.
-- `GET /api/music/stream/:source/:id` — Range-aware, CORS-enabled audio byte proxy (`?retry=1` bypasses stream cache).
+- `GET /api/music/stream/audius/:id` — Range-aware Audius audio proxy for Open Catalog only.
+- `GET /api/music/stream/youtube/:id` — Returns `410 YT_OFFICIAL_EMBED_ONLY`. YouTube is not streamed as bytes.
+
+## Lock screen, Siri, AirPods, and background playback
+
+Local files and Audius can still use the Media Session API for lock-screen and some headphone controls.
+
+YouTube playback runs inside YouTube’s cross-origin iframe:
+
+- PulseLite can show now-playing metadata and try to forward play/pause/next when the OS delivers those events to the page.
+- iOS Safari, lock screen, Siri, and AirPods usually bind to a media element the page owns. The official embed does not provide reliable background audio, lock-screen transport, Siri playback, or AirPods skip while the app is backgrounded or the screen is locked.
+- YouTube and the browser decide whether the embed keeps playing when the tab is hidden. PulseLite does not restore background YouTube audio by extracting streams.
 
 ## Environment Variables
 
 Copy `.env.example` to `.env` for local overrides (never commit real secrets):
 
 - `PORT` — HTTP server port (default `3000`).
-- `PIPED_INSTANCES` — Optional comma-separated HTTPS Piped API URLs (validated against SSRF rules).
-- `INVIDIOUS_INSTANCES` — Optional comma-separated HTTPS Invidious API URLs (validated against SSRF rules).
+- `YOUTUBE_API_KEY` — Optional YouTube Data API v3 key for official search and trending.
 - `APP_URL` — Public base URL where the app is hosted.
 
 ## Local Development
@@ -55,40 +72,20 @@ npm run build    # Production frontend + PWA bundle in dist/
 npm start        # Production Node 22 server serving dist/ and /api/music
 ```
 
-Security rules linting:
-
-```bash
-npx eslint firestore.rules
-```
-
 ## Deploy on Railway
 
 1. Export/push this repository to GitHub.
 2. In **Railway**, create a **New Project → Deploy from GitHub Repo** and select this repository.
-3. Railway automatically detects `railway.json` and `Dockerfile` (Node.js 22), runs `npm run build`, starts with `npm start`, injects `PORT`, and verifies `/api/health`.
-4. Optional environment variables (`PIPED_INSTANCES`, `INVIDIOUS_INSTANCES`, `APP_URL`) can be added in Railway **Variables**.
-5. After deploying, generate a public HTTPS domain in Railway **Settings → Networking** (and add that domain to Firebase Authorized Domains if using Google Sign-In).
-
+3. Railway detects `railway.json` and `Dockerfile` (Node.js 22), runs `npm run build`, starts with `npm start`, injects `PORT`, and verifies `/api/health`.
+4. Optional: set `YOUTUBE_API_KEY` and `APP_URL` in Railway **Variables**.
+5. After deploying, generate a public HTTPS domain and add it to Firebase Authorized Domains if using Google Sign-In.
 
 ## Using a Dedicated Firebase Project (Standalone Isolation)
 
-To keep PulseLite Music completely isolated from any other Firebase app (separate Auth users, OAuth client, and database):
+1. Create a brand-new project in the Firebase Console and enable **Google** sign-in under **Authentication → Sign-in method**.
+2. Create a **Firestore Database**.
+3. Set the `VITE_FIREBASE_*` build variables, or replace `firebase-applet-config.json`.
+4. Deploy Firestore rules and indexes with the Firebase CLI.
+5. Keep the YouTube OAuth access token in memory only — never persist it in `localStorage`.
 
-1. Create a brand-new project in the Firebase Console and enable **Google** sign-in under **Authentication → Sign-in method** (add your Railway/custom domain under **Authorized domains**).
-2. Create a **Firestore Database** in that project (default name `(default)` or a custom database ID).
-3. Either set the `VITE_FIREBASE_*` build variables in Railway / Cloud Run / `.env` (see `.env.example`, leave `VITE_FIREBASE_DATABASE_ID` empty for `(default)`), or replace `firebase-applet-config.json` with your new project's web config and `firestoreDatabaseId`.
-4. Deploy the security rules and composite indexes with the Firebase CLI (using `firebase.json`):
-   ```bash
-   npx firebase-tools login
-   npx firebase-tools deploy --project <your-project-id> --only firestore:rules,firestore:indexes
-   ```
-5. Keep the YouTube OAuth access token in memory only (as implemented in `src/contexts/AuthContext.tsx`) — never persist it in `localStorage`.
-
-## Future Roadmap
-
-- Self-hosted dedicated audio relay backend (`PIPED_INSTANCES` / custom proxy) for reliable background playback independent of public instances.
-- Synced lyrics overlay and rich track metadata enrichment.
-- Gapless playback and configurable crossfade between queued tracks.
-- Selective offline caching of open-catalog tracks alongside local uploads.
-- Shareable public/collaborative playlists with updated Firestore security rules.
-- Automated unit and integration tests for `/server/providers/*` and `/api/music/*`.
+Library import still uses the signed-in user’s official YouTube Data API OAuth token. That is separate from YouTube Premium in the embed.

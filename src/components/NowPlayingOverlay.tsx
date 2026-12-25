@@ -17,7 +17,6 @@ import {
   SkipForward,
   Timer,
   Trash2,
-  Video,
 } from 'lucide-react';
 import React from 'react';
 import {useLibrary} from '../contexts/LibraryContext';
@@ -26,6 +25,7 @@ import {EQ_BANDS, EQ_PRESETS, SLEEP_TIMER_OPTIONS, SPEED_OPTIONS} from '../lib/e
 import {formatDuration, formatSourceLabel} from '../lib/musicApi';
 import {getTrackKey, type Track} from '../types/music';
 import {Artwork} from './Artwork';
+import {YouTubeAccountCard} from './YouTubeAccountCard';
 
 interface NowPlayingOverlayProps {
   onAddToPlaylist: (track: Track) => void;
@@ -48,7 +48,6 @@ export const NowPlayingOverlay: React.FC<NowPlayingOverlayProps> = ({
     duration,
     shuffle,
     repeatMode,
-    playbackMode,
     playbackRate,
     eqBands,
     eqPreset,
@@ -67,7 +66,6 @@ export const NowPlayingOverlay: React.FC<NowPlayingOverlayProps> = ({
     seekTo,
     toggleShuffle,
     cycleRepeat,
-    setPlaybackMode,
     setPlaybackRate,
     setEqBand,
     applyEqPreset,
@@ -83,7 +81,7 @@ export const NowPlayingOverlay: React.FC<NowPlayingOverlayProps> = ({
   if (!nowPlayingOpen || !currentTrack) return null;
 
   const liked = isLiked(currentTrack);
-  const canVideo = currentTrack.source === 'youtube';
+  const isYouTube = currentTrack.source === 'youtube';
   const remainingSec = sleepTimerEnd ? Math.max(0, Math.round((sleepTimerEnd - Date.now()) / 1000)) : null;
 
   const handleLike = async () => {
@@ -93,80 +91,48 @@ export const NowPlayingOverlay: React.FC<NowPlayingOverlayProps> = ({
 
   return (
     <div className="fixed inset-0 z-[65] flex flex-col bg-[#030303] text-white">
-      {/* Top Bar */}
       <header className="shrink-0 border-b border-white/[0.08] pt-safe">
         <div className="flex h-14 items-center justify-between gap-4 px-4 md:px-8">
-        <button
-          type="button"
-          onClick={() => setNowPlayingOpen(false)}
-          aria-label="Minimize player"
-          className="flex h-10 w-10 items-center justify-center rounded-md text-[#AAAAAA] transition hover:bg-white/10 hover:text-white"
-        >
-          <ChevronDown className="h-6 w-6" />
-        </button>
+          <button
+            type="button"
+            onClick={() => setNowPlayingOpen(false)}
+            aria-label="Minimize player"
+            className="flex h-10 w-10 items-center justify-center rounded-md text-[#AAAAAA] transition hover:bg-white/10 hover:text-white"
+          >
+            <ChevronDown className="h-6 w-6" />
+          </button>
 
-        {/* Segmented Audio / Video switcher for YouTube Music tracks */}
-        {canVideo ? (
-          <div className="flex items-center gap-1 rounded-md bg-white/[0.06] p-1">
-            <button
-              type="button"
-              onClick={() => setPlaybackMode('audio')}
-              className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded px-3 py-1.5 text-xs font-medium transition ${
-                playbackMode === 'audio' ? 'bg-white text-black' : 'text-[#AAAAAA] hover:text-white'
-              }`}
-            >
-              <Headphones className="h-3.5 w-3.5" />
-              <span>Audio</span>
-            </button>
-            <button
-              type="button"
-              onClick={() => setPlaybackMode('video')}
-              className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded px-3 py-1.5 text-xs font-medium transition ${
-                playbackMode === 'video' ? 'bg-white text-black' : 'text-[#AAAAAA] hover:text-white'
-              }`}
-            >
-              <Video className="h-3.5 w-3.5" />
-              <span>Video</span>
-            </button>
-          </div>
-        ) : (
           <span className="text-xs font-medium text-[#AAAAAA]">
-            {formatSourceLabel(currentTrack.source)}
+            {isYouTube ? 'Official YouTube player' : formatSourceLabel(currentTrack.source)}
           </span>
-        )}
 
-        <button
-          type="button"
-          onClick={() => setOledMode(true)}
-          className="inline-flex h-10 items-center gap-1.5 whitespace-nowrap rounded-md px-3 text-xs font-medium text-[#AAAAAA] transition hover:bg-white/10 hover:text-white"
-        >
-          <Moon className="h-4 w-4" />
-          <span className="hidden sm:inline">Battery Saver</span>
-        </button>
+          <button
+            type="button"
+            onClick={() => setOledMode(true)}
+            disabled={isYouTube}
+            className="inline-flex h-10 items-center gap-1.5 whitespace-nowrap rounded-md px-3 text-xs font-medium text-[#AAAAAA] transition hover:bg-white/10 hover:text-white disabled:opacity-40"
+          >
+            <Moon className="h-4 w-4" />
+            <span className="hidden sm:inline">{isYouTube ? 'Player must stay visible' : 'Battery Saver'}</span>
+          </button>
         </div>
       </header>
 
-      {/* Main Split Workspace */}
       <div className="flex-1 overflow-y-auto overscroll-contain px-4 pt-6 pb-[calc(24px+env(safe-area-inset-bottom,0px))] md:px-8 md:py-8">
         <div className="mx-auto grid w-full max-w-6xl grid-cols-1 gap-8 lg:grid-cols-12 lg:items-start">
-          {/* Left: Media stage + transport controls */}
           <div className="flex flex-col items-center lg:col-span-7">
-            {playbackMode === 'video' && canVideo ? (
-              <div className="w-full max-w-2xl overflow-hidden rounded-md border border-white/10 bg-black aspect-video">
-                <iframe
-                  title={currentTrack.title}
-                  src={`https://www.youtube-nocookie.com/embed/${encodeURIComponent(currentTrack.id)}?autoplay=1&rel=0&modestbranding=1&playsinline=1`}
-                  allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
-                  allowFullScreen
-                  className="h-full w-full"
-                />
-              </div>
+            {isYouTube ? (
+              <div
+                id="yt-slot-expanded"
+                className="aspect-video w-full max-w-2xl overflow-hidden rounded-md border border-white/10 bg-black [&>*]:h-full [&>*]:w-full"
+              />
             ) : audioOnly ? (
               <div className="flex aspect-square w-full max-w-[340px] flex-col items-center justify-center rounded-md border border-white/10 bg-[#0A0A0A] p-8 text-center">
                 <Headphones className="h-12 w-12 text-[#FF0033]" />
-                <p className="mt-4 font-display text-base font-semibold text-white">Audio Only Active</p>
+                <p className="mt-4 font-display text-base font-semibold text-white">Artwork hidden</p>
                 <p className="mt-1.5 text-xs leading-relaxed text-[#888888]">
-                  Saves mobile data and battery while keeping lock-screen playback ready.
+                  Local files and Open Catalog can hide artwork to save battery. YouTube playback always uses the
+                  official visible player.
                 </p>
                 <button
                   type="button"
@@ -188,8 +154,7 @@ export const NowPlayingOverlay: React.FC<NowPlayingOverlayProps> = ({
               </div>
             )}
 
-            {/* Stream Error Recovery Banner */}
-            {streamError && playbackMode === 'audio' && (
+            {streamError && (
               <div className="mt-5 w-full max-w-xl border border-amber-400/25 bg-[#191408] p-4 text-left">
                 <div className="flex items-start gap-2.5">
                   <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-amber-300" />
@@ -203,36 +168,38 @@ export const NowPlayingOverlay: React.FC<NowPlayingOverlayProps> = ({
                           className="inline-flex items-center gap-1.5 rounded-md bg-white/10 px-3 py-1.5 text-xs font-medium text-white transition hover:bg-white/20"
                         >
                           <RefreshCw className="h-3.5 w-3.5" />
-                          <span>Try Next Server</span>
+                          <span>Retry</span>
                         </button>
                       )}
-                      {streamError.canSwitchVideo && (
-                        <button
-                          type="button"
-                          onClick={() => setPlaybackMode('video')}
+                      {streamError.canOpenYouTube && currentTrack.externalUrl && (
+                        <a
+                          href={`https://www.youtube.com/watch?v=${encodeURIComponent(currentTrack.id)}`}
+                          target="_blank"
+                          rel="noreferrer"
                           className="inline-flex items-center gap-1.5 rounded-md bg-[#FF0033] px-3 py-1.5 text-xs font-medium text-white transition hover:bg-[#FF2E57]"
                         >
-                          <Video className="h-3.5 w-3.5" />
-                          <span>Switch to Video</span>
+                          <ExternalLink className="h-3.5 w-3.5" />
+                          <span>Open on YouTube</span>
+                        </a>
+                      )}
+                      {!isYouTube && (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setNowPlayingOpen(false);
+                            onJumpSearchOpenCatalog(currentTrack.title);
+                          }}
+                          className="inline-flex items-center gap-1.5 rounded-md border border-white/15 px-3 py-1.5 text-xs font-medium text-[#CCCCCC] transition hover:bg-white/10 hover:text-white"
+                        >
+                          <span>Find in Open Catalog</span>
                         </button>
                       )}
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setNowPlayingOpen(false);
-                          onJumpSearchOpenCatalog(currentTrack.title);
-                        }}
-                        className="inline-flex items-center gap-1.5 rounded-md border border-white/15 px-3 py-1.5 text-xs font-medium text-[#CCCCCC] transition hover:bg-white/10 hover:text-white"
-                      >
-                        <span>Find in Open Catalog</span>
-                      </button>
                     </div>
                   </div>
                 </div>
               </div>
             )}
 
-            {/* Track title & quick actions */}
             <div className="mt-6 flex w-full max-w-xl items-start justify-between gap-4">
               <div className="min-w-0">
                 <h1 className="truncate font-display text-xl font-bold tracking-tight text-white md:text-2xl">
@@ -264,33 +231,28 @@ export const NowPlayingOverlay: React.FC<NowPlayingOverlayProps> = ({
               </div>
             </div>
 
-            {/* Scrub bar & transport (Audio mode) */}
             <div className="mt-5 w-full max-w-xl">
-              {playbackMode === 'audio' && (
-                <>
-                  <input
-                    type="range"
-                    min={0}
-                    max={Math.max(duration, 1)}
-                    step={0.5}
-                    value={Math.min(currentTime, Math.max(duration, 1))}
-                    onChange={(e) => seekTo(Number(e.target.value))}
-                    aria-label="Seek track"
-                    className="music-slider w-full accent-[#FF0033]"
-                    style={{
-                      background: `linear-gradient(to right, #FF0033 ${
-                        duration > 0 ? Math.min(100, (currentTime / duration) * 100) : 0
-                      }%, rgba(255,255,255,0.2) 0%)`,
-                      height: '4px',
-                      borderRadius: '9999px',
-                    }}
-                  />
-                  <div className="mt-2 flex justify-between font-mono text-xs tabular-nums text-[#888888]">
-                    <span>{formatDuration(currentTime)}</span>
-                    <span>{formatDuration(duration)}</span>
-                  </div>
-                </>
-              )}
+              <input
+                type="range"
+                min={0}
+                max={Math.max(duration, 1)}
+                step={0.5}
+                value={Math.min(currentTime, Math.max(duration, 1))}
+                onChange={(e) => seekTo(Number(e.target.value))}
+                aria-label="Seek track"
+                className="music-slider w-full accent-[#FF0033]"
+                style={{
+                  background: `linear-gradient(to right, #FF0033 ${
+                    duration > 0 ? Math.min(100, (currentTime / duration) * 100) : 0
+                  }%, rgba(255,255,255,0.2) 0%)`,
+                  height: '4px',
+                  borderRadius: '9999px',
+                }}
+              />
+              <div className="mt-2 flex justify-between font-mono text-xs tabular-nums text-[#888888]">
+                <span>{formatDuration(currentTime)}</span>
+                <span>{formatDuration(duration)}</span>
+              </div>
 
               <div className="mt-5 flex items-center justify-between">
                 <button
@@ -349,15 +311,20 @@ export const NowPlayingOverlay: React.FC<NowPlayingOverlayProps> = ({
                 </button>
               </div>
             </div>
+
+            {isYouTube && (
+              <div className="mt-6 w-full max-w-xl">
+                <YouTubeAccountCard compact />
+              </div>
+            )}
           </div>
 
-          {/* Right: Up Next / Equalizer / Details */}
           <div className="border-t border-white/10 pt-6 lg:col-span-5 lg:border-t-0 lg:border-l lg:pl-8 lg:pt-0">
             <div className="flex items-center gap-6 border-b border-white/10">
               {(
                 [
-                  {id: 'upNext', label: 'Up Next'},
-                  {id: 'equalizer', label: 'Equalizer & Speed'},
+                  {id: 'upNext', label: 'Queue'},
+                  {id: 'equalizer', label: isYouTube ? 'Speed' : 'Equalizer & Speed'},
                   {id: 'details', label: 'Playback'},
                 ] as const
               ).map((tab) => (
@@ -429,63 +396,67 @@ export const NowPlayingOverlay: React.FC<NowPlayingOverlayProps> = ({
 
             {playerTab === 'equalizer' && (
               <div className="mt-5 space-y-6">
-                {!eqAvailable && (
-                  <p className="text-xs text-amber-200/80">
-                    Equalizer hardware filters are unavailable in this browser session. Speed control still applies.
+                {isYouTube ? (
+                  <p className="text-xs text-[#AAAAAA]">
+                    The official YouTube player does not expose audio to PulseLite’s equalizer. Speed and sleep timer
+                    still apply. Equalizer remains available for local MP3s and Open Catalog.
                   </p>
+                ) : (
+                  <>
+                    {!eqAvailable && (
+                      <p className="text-xs text-amber-200/80">
+                        Equalizer hardware filters are unavailable in this browser session. Speed control still applies.
+                      </p>
+                    )}
+                    <div>
+                      <p className="text-xs font-medium text-[#AAAAAA]">EQ Preset</p>
+                      <div className="mt-2.5 flex flex-wrap gap-2">
+                        {EQ_PRESETS.map((preset) => (
+                          <button
+                            key={preset.id}
+                            type="button"
+                            onClick={() => applyEqPreset(preset.id)}
+                            className={`whitespace-nowrap rounded-md px-3 py-1.5 text-xs font-medium transition ${
+                              eqPreset === preset.id
+                                ? 'bg-[#FF0033] text-white'
+                                : 'bg-white/[0.06] text-[#CCCCCC] hover:bg-white/15 hover:text-white'
+                            }`}
+                          >
+                            {preset.name}
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+                    <div className="space-y-4 border-t border-white/10 pt-5">
+                      {EQ_BANDS.map((band, idx) => (
+                        <div key={band.freq} className="flex items-center gap-4">
+                          <span className="w-14 shrink-0 font-mono text-xs tabular-nums text-[#AAAAAA]">
+                            {band.label}
+                          </span>
+                          <input
+                            type="range"
+                            min={-12}
+                            max={12}
+                            step={0.5}
+                            value={eqBands[idx]}
+                            onChange={(e) => setEqBand(idx, Number(e.target.value))}
+                            aria-label={`${band.label} gain`}
+                            className="music-slider flex-1"
+                            style={{
+                              background: 'rgba(255,255,255,0.18)',
+                              height: '4px',
+                              borderRadius: '9999px',
+                            }}
+                          />
+                          <span className="w-12 shrink-0 text-right font-mono text-xs tabular-nums text-white">
+                            {eqBands[idx] > 0 ? `+${eqBands[idx]}` : eqBands[idx]} dB
+                          </span>
+                        </div>
+                      ))}
+                    </div>
+                  </>
                 )}
 
-                {/* Presets */}
-                <div>
-                  <p className="text-xs font-medium text-[#AAAAAA]">EQ Preset</p>
-                  <div className="mt-2.5 flex flex-wrap gap-2">
-                    {EQ_PRESETS.map((preset) => (
-                      <button
-                        key={preset.id}
-                        type="button"
-                        onClick={() => applyEqPreset(preset.id)}
-                        className={`whitespace-nowrap rounded-md px-3 py-1.5 text-xs font-medium transition ${
-                          eqPreset === preset.id
-                            ? 'bg-[#FF0033] text-white'
-                            : 'bg-white/[0.06] text-[#CCCCCC] hover:bg-white/15 hover:text-white'
-                        }`}
-                      >
-                        {preset.name}
-                      </button>
-                    ))}
-                  </div>
-                </div>
-
-                {/* 5-Band Sliders */}
-                <div className="space-y-4 border-t border-white/10 pt-5">
-                  {EQ_BANDS.map((band, idx) => (
-                    <div key={band.freq} className="flex items-center gap-4">
-                      <span className="w-14 shrink-0 font-mono text-xs tabular-nums text-[#AAAAAA]">
-                        {band.label}
-                      </span>
-                      <input
-                        type="range"
-                        min={-12}
-                        max={12}
-                        step={0.5}
-                        value={eqBands[idx]}
-                        onChange={(e) => setEqBand(idx, Number(e.target.value))}
-                        aria-label={`${band.label} gain`}
-                        className="music-slider flex-1"
-                        style={{
-                          background: 'rgba(255,255,255,0.18)',
-                          height: '4px',
-                          borderRadius: '9999px',
-                        }}
-                      />
-                      <span className="w-12 shrink-0 text-right font-mono text-xs tabular-nums text-white">
-                        {eqBands[idx] > 0 ? `+${eqBands[idx]}` : eqBands[idx]} dB
-                      </span>
-                    </div>
-                  ))}
-                </div>
-
-                {/* Playback Speed */}
                 <div className="border-t border-white/10 pt-5">
                   <div className="flex items-center justify-between">
                     <p className="text-xs font-medium text-[#AAAAAA]">Playback Speed</p>
@@ -509,7 +480,6 @@ export const NowPlayingOverlay: React.FC<NowPlayingOverlayProps> = ({
                   </div>
                 </div>
 
-                {/* Sleep Timer */}
                 <div className="border-t border-white/10 pt-5">
                   <div className="flex items-center justify-between">
                     <p className="inline-flex items-center gap-1.5 text-xs font-medium text-[#AAAAAA]">
@@ -544,20 +514,22 @@ export const NowPlayingOverlay: React.FC<NowPlayingOverlayProps> = ({
 
             {playerTab === 'details' && (
               <div className="mt-5 space-y-5">
-                <label className="flex cursor-pointer items-center justify-between gap-4 border-b border-white/[0.08] pb-4">
-                  <div>
-                    <p className="text-sm font-medium text-white">Audio Only (Data & Battery Saver)</p>
-                    <p className="mt-0.5 text-xs text-[#888888]">
-                      Skips heavy artwork and prefers background audio streams.
-                    </p>
-                  </div>
-                  <input
-                    type="checkbox"
-                    checked={audioOnly}
-                    onChange={(e) => setAudioOnly(e.target.checked)}
-                    className="h-5 w-5 accent-[#FF0033]"
-                  />
-                </label>
+                {!isYouTube && (
+                  <label className="flex cursor-pointer items-center justify-between gap-4 border-b border-white/[0.08] pb-4">
+                    <div>
+                      <p className="text-sm font-medium text-white">Hide artwork</p>
+                      <p className="mt-0.5 text-xs text-[#888888]">
+                        Saves battery for local files and Open Catalog. YouTube always shows the official player.
+                      </p>
+                    </div>
+                    <input
+                      type="checkbox"
+                      checked={audioOnly}
+                      onChange={(e) => setAudioOnly(e.target.checked)}
+                      className="h-5 w-5 accent-[#FF0033]"
+                    />
+                  </label>
+                )}
 
                 <div className="space-y-2 border-b border-white/[0.08] pb-4 text-xs text-[#AAAAAA]">
                   <p>
@@ -566,28 +538,34 @@ export const NowPlayingOverlay: React.FC<NowPlayingOverlayProps> = ({
                   <p>
                     Active Mode:{' '}
                     <span className="text-white">
-                      {playbackMode === 'audio' ? 'Background Audio Stream' : 'Embedded Video Player'}
+                      {isYouTube ? 'Official YouTube IFrame Player' : 'Direct audio stream'}
                     </span>
                   </p>
                   <p>
-                    Lock Screen Controls: <span className="text-white">Media Session Enabled</span>
+                    Lock Screen Controls:{' '}
+                    <span className="text-white">
+                      {isYouTube
+                        ? 'Best-effort only. YouTube embeds often cannot keep lock-screen, Siri, or AirPods controls.'
+                        : 'Media Session enabled for local files and Open Catalog'}
+                    </span>
                   </p>
                 </div>
 
+                {isYouTube && (
+                  <p className="text-xs leading-relaxed text-[#888888]">
+                    Keep this player visible while a YouTube track is playing. Background or lock-screen playback is
+                    controlled by YouTube and the browser, not by extracting an audio stream.
+                  </p>
+                )}
+
                 <div className="flex flex-wrap gap-2">
-                  {currentTrack.source !== 'local' && (
-                    <button
-                      type="button"
-                      onClick={retryStream}
-                      className="inline-flex items-center gap-2 rounded-md border border-white/15 px-3.5 py-2 text-xs font-medium text-white transition hover:bg-white/10"
-                    >
-                      <RefreshCw className="h-3.5 w-3.5" />
-                      <span>Switch Audio Relay</span>
-                    </button>
-                  )}
                   {currentTrack.externalUrl && (
                     <a
-                      href={currentTrack.externalUrl}
+                      href={
+                        isYouTube
+                          ? `https://www.youtube.com/watch?v=${encodeURIComponent(currentTrack.id)}`
+                          : currentTrack.externalUrl
+                      }
                       target="_blank"
                       rel="noreferrer"
                       className="inline-flex items-center gap-2 rounded-md border border-white/15 px-3.5 py-2 text-xs font-medium text-[#CCCCCC] transition hover:bg-white/10 hover:text-white"

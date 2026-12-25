@@ -4,6 +4,7 @@ import React, {useEffect, useMemo, useRef, useState} from 'react';
 import {Artwork} from '../components/Artwork';
 import {GoogleSignInButton} from '../components/GoogleSignInButton';
 import {TrackRow} from '../components/TrackRow';
+import {YouTubeAccountCard} from '../components/YouTubeAccountCard';
 import {useAuth} from '../contexts/AuthContext';
 import {useLibrary} from '../contexts/LibraryContext';
 import {usePlayer} from '../contexts/PlayerContext';
@@ -148,10 +149,14 @@ export const LibraryView: React.FC<LibraryViewProps> = ({
       <div className="mx-auto max-w-lg py-16 text-center">
         <h1 className="font-display text-2xl font-bold text-white">Load Your YouTube Library</h1>
         <p className="mt-2 text-sm leading-relaxed text-[#AAAAAA]">
-          Sign in with Google to load your YouTube and YouTube Music playlists and liked tracks, and sync your PulseLite playlists and equalizer settings across devices.
+          Sign in with Google to load your YouTube playlists and liked tracks, and sync PulseLite playlists across
+          devices. YouTube Premium and embed ads are handled separately by YouTube.
         </p>
         <div className="mt-6 flex justify-center">
           <GoogleSignInButton onClick={() => void signInWithGoogle()} disabled={isSigningIn} />
+        </div>
+        <div className="mt-8 text-left">
+          <YouTubeAccountCard compact />
         </div>
       </div>
     );
@@ -330,6 +335,8 @@ export const LibraryView: React.FC<LibraryViewProps> = ({
           </button>
         </div>
       </div>
+
+      <YouTubeAccountCard compact />
 
       {/* Reconnect banner if page reloaded (in-memory YouTube token cleared) */}
       {ytNeedsReconnect && (

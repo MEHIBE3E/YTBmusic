@@ -108,6 +108,14 @@ input[type="range"].music-slider::-moz-range-thumb {
   background: #ff0033;
 }
 
+.yt-official-player,
+.yt-official-player iframe,
+#pulselite-official-youtube-player,
+#pulselite-official-youtube-player iframe {
+  width: 100% !important;
+  height: 100% !important;
+}
+
 /* Hide scrollbars cleanly where appropriate */
 .no-scrollbar::-webkit-scrollbar {
   display: none;

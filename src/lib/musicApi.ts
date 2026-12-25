@@ -31,7 +31,7 @@ export function formatDuration(seconds: number): string {
 }
 
 export function formatSourceLabel(source: MusicSource): string {
-  if (source === 'youtube') return 'YouTube Music';
+  if (source === 'youtube') return 'YouTube';
   if (source === 'audius') return 'Open Catalog';
   return 'Local MP3';
 }
@@ -69,14 +69,29 @@ export function extractYouTubeVideoId(input: string): string | null {
 }
 
 export function getStreamUrl(track: Track, retry = false): string {
+  if (track.source === 'youtube') {
+    throw new Error('YouTube plays only through the official YouTube player.');
+  }
   const base = `/api/music/stream/${track.source}/${encodeURIComponent(track.id)}`;
   return retry ? `${base}?retry=1&t=${Date.now()}` : base;
+}
+
+export async function fetchMusicStatus(): Promise<{
+  youtubeSearchAvailable: boolean;
+  youtubePlayback: 'official-embed';
+  audiusAvailable: boolean;
+}> {
+  const res = await fetch('/api/music/status');
+  if (!res.ok) {
+    return {youtubeSearchAvailable: false, youtubePlayback: 'official-embed', audiusAvailable: true};
+  }
+  return res.json();
 }
 
 export async function fetchTrendingMusic(
   source: CatalogSource | 'all' = 'all',
   genre = ''
-): Promise<{youtube: Track[]; audius: Track[]; fallbackUsed?: boolean}> {
+): Promise<{youtube: Track[]; audius: Track[]; youtubeSearchAvailable?: boolean}> {
   const params = new URLSearchParams({source});
   if (genre && genre !== 'All') params.set('genre', genre);
   const res = await fetch(`/api/music/trending?${params.toString()}`);
@@ -91,7 +106,8 @@ export async function searchCatalogMusic(
   tracks: Track[];
   youtubeCount: number;
   audiusCount: number;
-  fallbackUsed?: boolean;
+  youtubeSearchAvailable?: boolean;
+  youtubeSearchRequiresKey?: boolean;
   directUrlMatch?: boolean;
 }> {
   const params = new URLSearchParams({q: query, source});
@@ -108,3 +124,6 @@ export async function resolveYouTubeLink(url: string): Promise<Track> {
   }
   return data.track;
 }
+
+export const YOUTUBE_SIGN_IN_URL = 'https://accounts.google.com/ServiceLogin?service=youtube&continue=https://www.youtube.com/';
+export const YOUTUBE_PREMIUM_URL = 'https://www.youtube.com/premium';
